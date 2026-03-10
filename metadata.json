@@ -1,0 +1,7 @@
+{
+  "name": "StackTracker",
+  "description": "Futuristic AI-powered cryptocurrency tracking command center for elite traders.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
