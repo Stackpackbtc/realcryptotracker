@@ -1,229 +1,183 @@
 import React from 'react';
-import { useApp, WidgetType } from '../context/AppContext';
-import { CryptoChart } from './CryptoChart';
+import { useApp } from '../context/AppContext';
 import { motion } from 'motion/react';
-import { 
-  Globe, Activity, Zap, Shield, TrendingUp, Cpu, 
-  ArrowUpRight, ArrowDownRight, Wallet, Bell, BarChart3, X, GripVertical 
-} from 'lucide-react';
+import { Bell, Plus, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
-interface WidgetProps {
-  id: string;
-  type: WidgetType;
-  config?: any;
-  isCustomizing?: boolean;
-  onRemove?: () => void;
-}
+export const Alerts = () => {
+  const { coins, alerts, addAlert, removeAlert } = useApp();
+  const [isAdding, setIsAdding] = React.useState(false);
+  const [selectedCoinId, setSelectedCoinId] = React.useState('');
+  const [targetPrice, setTargetPrice] = React.useState('');
+  const [type, setType] = React.useState<'above' | 'below'>('above');
 
-export const MarketStatsWidget = () => (
-  <div className="grid grid-cols-2 gap-4 h-full">
-    {[
-      { label: 'Global Cap', value: '$2.45T', icon: Globe, color: 'blue' },
-      { label: '24h Vol', value: '$84.2B', icon: Activity, color: 'purple' },
-      { label: 'BTC Dom', value: '52.1%', icon: Zap, color: 'green' },
-      { label: 'Fear/Greed', value: '72', icon: Shield, color: 'blue' },
-    ].map((stat, i) => (
-      <div key={i} className="bg-white/5 rounded-xl p-3 border border-white/5">
-        <div className="flex items-center gap-2 mb-1">
-          <stat.icon size={12} className={`text-neon-${stat.color}`} />
-          <span className="text-[10px] text-text-primary/40 uppercase tracking-wider">{stat.label}</span>
-        </div>
-        <p className="text-sm font-bold font-mono">{stat.value}</p>
-      </div>
-    ))}
-  </div>
-);
-
-export const PriceTrackerWidget = ({ coinId }: { coinId?: string }) => {
-  const { coins } = useApp();
-  const coin = coins.find(c => c.id === (coinId || 'bitcoin')) || coins[0];
-  
-  if (!coin) return null;
-
-  return (
-    <div className="h-full flex flex-col justify-between">
-      <div className="flex justify-between items-start mb-2">
-        <div className="flex items-center gap-2">
-          <img src={coin.image} alt={coin.name} className="w-6 h-6 rounded-full" />
-          <div>
-            <p className="text-xs font-bold">{coin.name}</p>
-            <p className="text-[10px] text-text-primary/40 uppercase">{coin.symbol}</p>
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-sm font-bold font-mono">${coin.current_price.toLocaleString()}</p>
-          <p className={`text-[10px] font-bold ${coin.price_change_percentage_24h >= 0 ? 'text-neon-green' : 'text-red-500'}`}>
-            {coin.price_change_percentage_24h.toFixed(2)}%
-          </p>
-        </div>
-      </div>
-      <div className="h-24">
-        <CryptoChart 
-          data={coin.sparkline_in_7d?.price.map((p, i) => ({ time: i, price: p })) || []} 
-          color={coin.price_change_percentage_24h >= 0 ? '#39ff14' : '#ff4444'}
-          showAxes={false}
-          height={96}
-        />
-      </div>
-    </div>
-  );
-};
-
-export const AIAlertsWidget = () => {
-  const [isPulsing, setIsPulsing] = React.useState(false);
-  const [alerts, setAlerts] = React.useState([
-    "Whale accumulation in SOL detected.",
-    "BTC resistance at $100k weakening.",
-    "ETH gas fees dropping, activity rising."
-  ]);
-
-  // Simulate receiving new alerts
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      setIsPulsing(true);
-      setTimeout(() => setIsPulsing(false), 3000);
-      
-      // Optionally add a new mock alert to show something changed
-      const newAlerts = [
-        "Large BTC transfer to exchange detected.",
-        "SOL breakout pattern forming on 4H chart.",
-        "NFT volume surging on secondary markets.",
-        "Stablecoin minting event: $500M USDT."
-      ];
-      const randomAlert = newAlerts[Math.floor(Math.random() * newAlerts.length)];
-      setAlerts(prev => [randomAlert, ...prev.slice(0, 2)]);
-    }, 12000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <motion.div 
-      animate={isPulsing ? {
-        boxShadow: [
-          "0 0 0px rgba(188, 19, 254, 0)",
-          "0 0 20px rgba(188, 19, 254, 0.4)",
-          "0 0 0px rgba(188, 19, 254, 0)"
-        ],
-        borderColor: [
-          "rgba(188, 19, 254, 0.1)",
-          "rgba(188, 19, 254, 0.6)",
-          "rgba(188, 19, 254, 0.1)"
-        ]
-      } : {}}
-      transition={{ duration: 2, repeat: isPulsing ? Infinity : 0 }}
-      className="space-y-3 h-full overflow-y-auto pr-2 custom-scrollbar rounded-xl p-1 transition-colors"
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <Cpu size={14} className="text-neon-purple" />
-        <span className="text-[10px] font-bold uppercase tracking-widest text-neon-purple">Neural Signals</span>
-        {isPulsing && (
-          <motion.span 
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="ml-auto w-2 h-2 rounded-full bg-neon-purple shadow-[0_0_8px_#bc13fe]"
-          />
-        )}
-      </div>
-      {alerts.map((alert, i) => (
-        <motion.div 
-          key={alert + i}
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="text-[10px] text-text-primary/70 bg-white/5 p-2 rounded border border-white/5"
-        >
-          {alert}
-        </motion.div>
-      ))}
-    </motion.div>
-  );
-};
-
-export const PortfolioSummaryWidget = () => {
-  const { portfolio, coins, wallets } = useApp();
-  const totalValue = portfolio.reduce((acc, p) => {
-    const coin = coins.find(c => c.id === p.id);
-    return acc + (coin?.current_price || 0) * p.amount;
-  }, 0);
-  
-  // Add mock wallet values
-  const walletValue = wallets.reduce((acc, w) => acc + (w.balance || 0) * 2500, 0); // Mock ETH price
-
-  return (
-    <div className="h-full flex flex-col justify-center items-center text-center">
-      <Wallet size={24} className="text-neon-blue mb-2" />
-      <p className="text-[10px] text-text-primary/40 uppercase tracking-widest mb-1">Total Balance</p>
-      <p className="text-2xl font-bold font-mono neon-text-blue">${(totalValue + walletValue).toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
-      <div className="mt-2 flex gap-2">
-        <span className="text-[8px] bg-neon-green/10 text-neon-green px-1.5 py-0.5 rounded font-bold">+4.2%</span>
-        <span className="text-[8px] text-text-primary/20 font-mono">24H_DELTA</span>
-      </div>
-    </div>
-  );
-};
-
-export const FuturesDataWidget = () => (
-  <div className="h-full">
-    <div className="flex items-center gap-2 mb-3">
-      <BarChart3 size={14} className="text-neon-green" />
-      <span className="text-[10px] font-bold uppercase tracking-widest text-text-primary/40">Funding Rates</span>
-    </div>
-    <div className="space-y-2">
-      {['BTC', 'ETH', 'SOL'].map(coin => (
-        <div key={coin} className="flex justify-between items-center text-[10px]">
-          <span className="font-bold">{coin}</span>
-          <span className="text-neon-green font-mono">+0.0100%</span>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
-export const SentimentScoreWidget = () => (
-  <div className="h-full flex flex-col items-center justify-center">
-    <div className="relative w-20 h-20 flex items-center justify-center">
-      <svg className="w-full h-full -rotate-90">
-        <circle cx="40" cy="40" r="35" fill="transparent" stroke="rgba(255,255,255,0.05)" strokeWidth="6" />
-        <circle cx="40" cy="40" r="35" fill="transparent" stroke="#00f2ff" strokeWidth="6" strokeDasharray="219.8" strokeDashoffset="65.9" strokeLinecap="round" />
-      </svg>
-      <span className="absolute text-lg font-bold font-mono">72</span>
-    </div>
-    <p className="text-[10px] text-neon-blue font-bold uppercase mt-2">Greed</p>
-  </div>
-);
-
-export const DashboardWidgetWrapper: React.FC<WidgetProps> = ({ id, type, config, isCustomizing, onRemove }) => {
-  const renderContent = () => {
-    switch (type) {
-      case 'market-stats': return <MarketStatsWidget />;
-      case 'price-tracker': return <PriceTrackerWidget coinId={config?.coinId} />;
-      case 'ai-alerts': return <AIAlertsWidget />;
-      case 'portfolio-summary': return <PortfolioSummaryWidget />;
-      case 'futures-data': return <FuturesDataWidget />;
-      case 'sentiment-score': return <SentimentScoreWidget />;
-      default: return null;
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedCoinId && targetPrice) {
+      addAlert(selectedCoinId, parseFloat(targetPrice), type);
+      setIsAdding(false);
+      setTargetPrice('');
     }
   };
 
   return (
-    <motion.div 
-      layout
-      className="glass-panel p-4 border-white/5 relative group h-full min-h-[160px]"
-    >
-      {isCustomizing && (
-        <div className="absolute top-2 right-2 flex gap-1 z-10">
-          <button 
-            onClick={onRemove}
-            className="p-1 bg-red-500/20 text-red-500 rounded hover:bg-red-500/40 transition-colors"
-          >
-            <X size={12} />
-          </button>
-          <div className="p-1 bg-white/10 text-text-primary/40 rounded cursor-grab active:cursor-grabbing">
-            <GripVertical size={12} />
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-neon-blue rounded-lg flex items-center justify-center shadow-[0_0_20px_rgba(0,242,255,0.5)]">
+            <Bell className="text-cyber-dark" />
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight neon-text-blue">SENTINEL_ALERTS</h2>
+        </div>
+        <button 
+          onClick={() => setIsAdding(true)}
+          className="flex items-center gap-2 bg-neon-blue text-cyber-dark px-4 py-2 rounded-xl font-bold text-sm shadow-[0_0_20px_rgba(0,242,255,0.4)]"
+        >
+          <Plus size={18} /> NEW_TRIGGER
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          {alerts.length === 0 ? (
+            <div className="glass-panel p-12 text-center border-white/5">
+              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Bell size={32} className="text-white/20" />
+              </div>
+              <p className="text-white/40 font-mono">NO_ACTIVE_TRIGGERS_CONFIGURED</p>
+            </div>
+          ) : (
+            alerts.map((alert, i) => {
+              const coin = coins.find(c => c.id === alert.id);
+              return (
+                <motion.div 
+                  key={i}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="glass-panel p-4 flex items-center justify-between border-white/5 group hover:border-neon-blue/30 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <img src={coin?.image} alt={coin?.name} className="w-10 h-10 rounded-full" />
+                    <div>
+                      <h4 className="font-bold">{coin?.name} <span className="text-white/30 uppercase text-xs">{coin?.symbol}</span></h4>
+                      <p className="text-xs text-white/60">
+                        Trigger when price goes <span className={alert.type === 'above' ? 'text-neon-green' : 'text-red-500'}>{alert.type.toUpperCase()}</span> 
+                        <span className="font-mono ml-1">${alert.targetPrice.toLocaleString()}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right hidden sm:block">
+                      <p className="text-[10px] uppercase text-white/30 tracking-widest">Current Price</p>
+                      <p className="text-sm font-mono">${coin?.current_price.toLocaleString()}</p>
+                    </div>
+                    <button 
+                      onClick={() => removeAlert(i)}
+                      className="p-2 text-white/20 hover:text-red-500 transition-colors"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </motion.div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div className="glass-panel p-6 border-white/5">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-white/60 mb-4 flex items-center gap-2">
+              <AlertTriangle size={16} className="text-neon-blue" /> System Intelligence
+            </h3>
+            <p className="text-xs text-white/60 leading-relaxed mb-4">
+              Our neural network monitors exchange order books 24/7. Alerts are delivered via encrypted push protocols with sub-100ms latency.
+            </p>
+            <div className="flex items-center gap-2 text-neon-green">
+              <CheckCircle2 size={14} />
+              <span className="text-[10px] font-bold uppercase tracking-widest">Global Node Network: Active</span>
+            </div>
+          </div>
+
+          <div className="glass-panel p-6 border-neon-purple/20 bg-neon-purple/5">
+            <h3 className="text-sm font-bold uppercase tracking-widest text-neon-purple mb-4">AI Recommended Alerts</h3>
+            <div className="space-y-3">
+              {[
+                { coin: 'BTC', price: '100,000', type: 'Psychological Resistance' },
+                { coin: 'ETH', price: '4,500', type: 'Fibonacci Extension' },
+                { coin: 'SOL', price: '250', type: 'ATH Retest' },
+              ].map((rec, i) => (
+                <div key={i} className="p-3 bg-white/5 rounded-lg border border-white/5">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-xs font-bold text-white">{rec.coin} @ ${rec.price}</span>
+                    <button className="text-[10px] text-neon-purple font-bold hover:underline">SET_ALERT</button>
+                  </div>
+                  <p className="text-[10px] text-white/40">{rec.type}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
+      </div>
+
+      {isAdding && (
+        <div className="fixed inset-0 bg-cyber-dark/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+          <motion.div 
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="glass-panel p-8 w-full max-w-md border-neon-blue/30"
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-neon-blue">CONFIGURE_TRIGGER</h3>
+              <button onClick={() => setIsAdding(false)}><X /></button>
+            </div>
+            <form onSubmit={handleAdd} className="space-y-4">
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-white/40 mb-2">Asset</label>
+                <select 
+                  value={selectedCoinId}
+                  onChange={(e) => setSelectedCoinId(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm focus:border-neon-blue outline-none"
+                >
+                  <option value="">Choose a coin...</option>
+                  {coins.map(c => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.symbol.toUpperCase()})</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-white/40 mb-2">Condition</label>
+                  <select 
+                    value={type}
+                    onChange={(e) => setType(e.target.value as 'above' | 'below')}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm focus:border-neon-blue outline-none"
+                  >
+                    <option value="above">Price Above</option>
+                    <option value="below">Price Below</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-white/40 mb-2">Target Price</label>
+                  <input 
+                    type="number"
+                    value={targetPrice}
+                    onChange={(e) => setTargetPrice(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm font-mono focus:border-neon-blue outline-none"
+                  />
+                </div>
+              </div>
+              <button 
+                type="submit"
+                className="w-full bg-neon-blue text-cyber-dark font-bold py-3 rounded-xl shadow-[0_0_20px_rgba(0,242,255,0.3)]"
+              >
+                ACTIVATE_SENTINEL
+              </button>
+            </form>
+          </motion.div>
+        </div>
       )}
-      {renderContent()}
-    </motion.div>
+    </div>
   );
 };
+
+import { X } from 'lucide-react';
